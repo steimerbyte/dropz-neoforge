@@ -24,20 +24,21 @@ An honest snapshot, not a release. Verified so far:
   derived from the block/item model geometry rather than a hardcoded box, and
   explosion impulses move bodies correctly.
 - The physics tick is optimised, measured against a three-run baseline with a noise
-  floor: allocation 738.02 → 40.37 KiB/tick (−94.5 %), chunk-cache refresh
-  11181 → 504 KiB/s (−95.5 %), terrain 3579 → 302 KiB/s (−91.6 %), terrain calls
-  61.7 → 20.5/s (−66.7 %), pressure 23919 → 632 KiB/s (−97.4 %). Two further
+  floor: allocation 738.02 → 38.16 KiB/tick (−94.8 %), chunk-cache refresh
+  11181 → 478 KiB/s (−95.7 %), terrain 3579 → 285 KiB/s (−92.0 %), terrain calls
+  61.7 → 20.6/s (−66.7 %), pressure 23919 → 570 KiB/s (−97.6 %). Two further
   candidates were thrown away because they measured inside the noise floor. The
-  scenario, the noise floor, the full run log including the discards, and the
-  file-by-file changes are in [OPTIMIZE.md](OPTIMIZE.md).
+  scenario, the noise floor, the full run log including the discards, the
+  re-measurement, and the file-by-file changes are in [OPTIMIZE.md](OPTIMIZE.md).
 
 **Not verified:**
 
 - Two or more clients connected at once.
 - Singleplayer with the integrated server (only the dedicated server path is exercised).
-- Buoyancy and water drag were not re-measured after the `PressureGenerator` change.
-  The no-fluid early-out cannot alter them when any fluid column exists, but no wet
-  scenario was run.
+- Bodies using `DragType.AIR`/`ALL` are not exercised end to end: no body in this mod
+  set reaches that state, so the per-body air-drag path in `PressureGenerator` is
+  protected by the gate but untested. Water buoyancy and drag were regression-tested
+  against a tree at `4a589b5` and match within that tree's own run-to-run noise.
 
 ## Building
 
