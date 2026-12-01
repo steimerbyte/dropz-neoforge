@@ -9,6 +9,8 @@ import dev.lazurite.rayon.impl.bullet.collision.body.ElementRigidBody;
 import dev.lazurite.rayon.impl.bullet.math.Convert;
 import net.minecraft.core.BlockPos;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -29,11 +31,6 @@ public class PressureGenerator {
     public static final int SEA_LEVEL = 62;                   // m
 
     public static void step(MinecraftSpace space) {
-        final long t0 = System.nanoTime();
-        final long a0 = dev.lazurite.rayon.impl.util.Probe.alloc();
-        final var probe = space.probe();
-        probe.pressureCalls.incrementAndGet();
-
         final var chunkCache = space.getChunkCache();
         final var timeStep = space.getAccuracy();
         final var gravity = space.getGravity(new Vector3f());
@@ -43,18 +40,8 @@ public class PressureGenerator {
         final var angularVelocity = new Vector3f();
         final var rotation = new Quaternion();
 
-        // Per-step scratch: applied forces are copied into the native world, so one set is enough.
-        final var tangentialVelocity = new Vector3f();
-        final var netVelocity = new Vector3f();
-        final var force = new Vector3f();
-        final var stoppingForce = new Vector3f();
-        final var extent = new Vector3f();
-        final var identity = new Quaternion();
-        final var shapeBox = new BoundingBox();
-        final var blockPos = new BlockPos.MutableBlockPos();
-
-        // No fluid columns anywhere in range means every fluid lookup below is empty: the whole
-        // triangle sweep then only feeds water forces and can be skipped.
+        // A space with no fluid columns in range cannot submerge anything: getFluidColumn is empty
+        // for every triangle, so the sweep would only feed zero water forces.
         final boolean hasFluids = !chunkCache.getFluidColumns().isEmpty();
 
         for (var rigidBody : space.getRigidBodiesByClass(ElementRigidBody.class)) {
@@ -77,119 +64,120 @@ public class PressureGenerator {
                 rigidBody.getSleepTimer().reset();
             }
 
+            final var mass = rigidBody.getMass();
             final var dragCoefficient = rigidBody.getDragCoefficient();
 
-            if (hasFluids || rigidBody.isAirDragEnabled()) {
-                final var mass = rigidBody.getMass();
-                final var density = mass / rigidBody.getMinecraftShape().getVolume();
+            if (!hasFluids) {
+                /* Do (simple) air drag */
+                if (rigidBody.getDragType() == ElementRigidBody.DragType.SIMPLE) {
+                    final var box = rigidBody.getCollisionShape().boundingBox(new Vector3f(), new Quaternion(), new BoundingBox());
+                    final var area = box.getExtent(new Vector3f()).lengthSquared();
+                    final var dragForce = new Vector3f(linearVelocity.normalize()).multLocal(-0.5f * area * dragCoefficient * AIR_DENSITY * linearVelocity.lengthSquared());
 
-                final var triangles = rigidBody.getMinecraftShape().getTriangles(rotation);
-                final int triangleCount = triangles.size();
-
-                // Indexed by triangle order: a list lookup per triangle was an O(n) scan per hit.
-                final var submerged = new boolean[triangleCount];
-                final var crossSectionalAreas = new float[triangleCount];
-                float totalCrossSectionalArea = 0.0f;
-                int submergedCount = 0;
-
-                if (hasFluids) {
-                    for (int i = 0; i < triangleCount; i++) {
-                        final var triangle = triangles.get(i);
-                        final var centroid = triangle.getCentroid();
-                        final var area = triangle.getArea();
-
-                        angularVelocity.cross(centroid, tangentialVelocity); // angular velocity converted to linear parallel to edge of circle (tangential)
-                        netVelocity.set(tangentialVelocity).addLocal(linearVelocity); // total linear + tangential velocity
-
-                        if (Math.signum(netVelocity.dot(area)) == 1) {
-                            final var crossSectionalArea = netVelocity.normalize().dot(area);
-                            crossSectionalAreas[i] = crossSectionalArea;
-                            totalCrossSectionalArea += crossSectionalArea;
-                        }
-
-                        blockPos.set(
-                                (int) (location.x + centroid.x),
-                                (int) (location.y + centroid.y),
-                                (int) (location.z + centroid.z)
-                        );
-
-                        final var posRelativeToBlockCenter = force.set(centroid).addLocal(location).subtractLocal(blockPos.getX() + 0.5f, blockPos.getY() + 0.5f, blockPos.getZ() + 0.5f);
-                        final var fluidColumn = chunkCache.getFluidColumnOrNull(blockPos);
-
-                        if (fluidColumn != null) {
-                            final var waterHeight = fluidColumn.getTop().blockPos().getY() + fluidColumn.getTopHeight(posRelativeToBlockCenter) - location.y - centroid.y;
-
-                            if (waterHeight > 0.0f) {
-                                submerged[i] = true;
-                                submergedCount++;
-                            }
-                        }
+                    if (Float.isFinite(dragForce.lengthSquared()) && dragForce.lengthSquared() > 0.0f) {
+                        rigidBody.applyCentralForce(dragForce);
                     }
                 }
 
-                final var addedMassAdjustment = density < 50 ? getAddedMassForceAdjustment(triangles, submerged, submergedCount, mass) : 1.0f;
+                continue;
+            }
 
-                for (int i = 0; i < triangleCount; i++) {
-                    final var triangle = triangles.get(i);
-                    final var centroid = triangle.getCentroid();
-                    final var area = triangle.getArea();
+            final var density = mass / rigidBody.getMinecraftShape().getVolume();
 
-                    if (submerged[i]) {
-                        blockPos.set(
-                                (int) (location.x + centroid.x),
-                                (int) (location.y + centroid.y),
-                                (int) (location.z + centroid.z)
-                        );
+            final var triangles = rigidBody.getMinecraftShape().getTriangles(rotation);
+            final var crossSectionalAreas = new HashMap<Triangle, Float>();
+            final var submergedTriangles = new ArrayList<Triangle>();
+            float totalCrossSectionalArea = 0.0f;
 
-                        final var posRelativeToBlockCenter = force.set(centroid).addLocal(location).subtractLocal(blockPos.getX() + 0.5f, blockPos.getY() + 0.5f, blockPos.getZ() + 0.5f);
+            for (var triangle : triangles) {
+                final var centroid = triangle.getCentroid();
+                final var area = triangle.getArea();
+                final var tangentialVelocity = new Vector3f(angularVelocity).cross(centroid); // angular velocity converted to linear parallel to edge of circle (tangential)
+                final var netVelocity = new Vector3f(tangentialVelocity).addLocal(linearVelocity); // total linear + tangential velocity
 
-                        final var fluidColumn = chunkCache.getFluidColumnOrNull(blockPos);
-                        final var waterHeight = fluidColumn == null ? 0.0f :
-                                (float) fluidColumn.getTop().blockPos().getY() + fluidColumn.getTopHeight(posRelativeToBlockCenter) - location.y - centroid.y;
+                if (Math.signum(netVelocity.dot(area)) == 1) {
+                    final var crossSectionalArea = netVelocity.normalize().dot(area);
+                    crossSectionalAreas.put(triangle, crossSectionalArea);
+                    totalCrossSectionalArea += crossSectionalArea;
+                }
 
-                        final var centreColumn = chunkCache.getFluidColumnOrNull(blockPos.set((int) location.x, (int) location.y, (int) location.z));
+                final var blockPos = new BlockPos(
+                        (int) (location.x + centroid.x),
+                        (int) (location.y + centroid.y),
+                        (int) (location.z + centroid.z)
+                );
 
-                        if (centreColumn != null) {
-                            final var flowForce = centreColumn.getFlow();
+                final var posRelativeToBlockCenter = new Vector3f(centroid).add(location).subtract(Convert.toBullet(blockPos));
 
-                            if (Float.isFinite(flowForce.lengthSquared()) && flowForce.lengthSquared() > 0.0f) {
-                                rigidBody.applyForce(flowForce, centroid);
+                chunkCache.getFluidColumn(blockPos).ifPresent(fluidColumn -> {
+                    final var waterHeight = fluidColumn.getTop().blockPos().getY() + fluidColumn.getTopHeight(posRelativeToBlockCenter) - location.y - centroid.y;
+
+                    if (waterHeight > 0.0f) {
+                        submergedTriangles.add(triangle);
+                    }
+                });
+            }
+
+            final var totalArea = totalCrossSectionalArea;
+            final var addedMassAdjustment = density < 50 ? getAddedMassForceAdjustment(submergedTriangles, mass) : 1.0f;
+
+            for (var triangle : triangles) {
+                final var centroid = triangle.getCentroid();
+                final var area = triangle.getArea();
+
+                final var blockPos = new BlockPos(
+                        (int) (location.x + centroid.x),
+                        (int) (location.y + centroid.y),
+                        (int) (location.z + centroid.z)
+                );
+
+                if (submergedTriangles.contains(triangle)) {
+                    final var posRelativeToBlockCenter = new Vector3f(centroid).add(location).subtract(Convert.toBullet(blockPos));
+
+                    final var waterHeight = chunkCache.getFluidColumn(blockPos)
+                            .map(fluidColumn -> (float) fluidColumn.getTop().blockPos().getY() + fluidColumn.getTopHeight(posRelativeToBlockCenter) - location.y - centroid.y).orElse(0.0f);
+
+                    chunkCache.getFluidColumn(new BlockPos((int) location.x, (int) location.y, (int) location.z)).ifPresent(fluidColumn -> {
+                        final var flowForce = new Vector3f(fluidColumn.getFlow());
+
+                        if (Float.isFinite(flowForce.lengthSquared()) && flowForce.lengthSquared() > 0.0f) {
+                            rigidBody.applyForce(flowForce, centroid);
+                        }
+                    });
+
+                    /* Do water buoyancy */
+                    if (rigidBody.isWaterBuoyancyEnabled()) {
+                        /* Check to make sure the triangle centroid is actually submerged */
+                        final var pressure = gravity.y * WATER_DENSITY * waterHeight;
+                        final var buoyantForce = new Vector3f(area).multLocal(pressure);
+
+                        if (Float.isFinite(buoyantForce.lengthSquared()) && buoyantForce.lengthSquared() > 0.0f) {
+                            rigidBody.applyForce(buoyantForce.multLocal(addedMassAdjustment), centroid);
+                        }
+                    }
+
+                    /* Do water drag */
+                    if (rigidBody.isWaterDragEnabled()) {
+                        final var tangentialVelocity = new Vector3f(angularVelocity).cross(centroid); // angular velocity converted to linear parallel to edge of circle (tangential)
+                        final var netVelocity = new Vector3f(tangentialVelocity).addLocal(linearVelocity); // total linear + tangential velocity
+
+                        if (Math.signum(netVelocity.dot(area)) == 1) {
+                            final var dragForce = new Vector3f(area).multLocal(-0.5f * dragCoefficient * WATER_DENSITY * netVelocity.lengthSquared());
+                            dragForce.multLocal(-1.0f * Math.signum(netVelocity.dot(dragForce)));
+
+                            /* This stopping force is how we prevent objects from entering orbit upon touching water :( */
+                            final var stoppingForce = new Vector3f(netVelocity).multLocal(-1.0f * rigidBody.getMass() * crossSectionalAreas.get(triangle) / totalArea).divideLocal(timeStep);
+
+                            /* So if the stopping force is smaller, we apply that instead. */
+                            if (dragForce.length() < stoppingForce.length()) {
+                                rigidBody.applyForce(dragForce.multLocal(addedMassAdjustment), centroid);
+                            } else {
+                                rigidBody.applyForce(stoppingForce.divideLocal(STOPPING_TIME), centroid);
                             }
                         }
-
-                        /* Do water buoyancy */
-                        if (rigidBody.isWaterBuoyancyEnabled()) {
-                            /* Check to make sure the triangle centroid is actually submerged */
-                            final var pressure = gravity.y * WATER_DENSITY * waterHeight;
-                            final var buoyantForce = force.set(area).multLocal(pressure);
-
-                            if (Float.isFinite(buoyantForce.lengthSquared()) && buoyantForce.lengthSquared() > 0.0f) {
-                                rigidBody.applyForce(buoyantForce.multLocal(addedMassAdjustment), centroid);
-                            }
-                        }
-
-                        /* Do water drag */
-                        if (rigidBody.isWaterDragEnabled()) {
-                            angularVelocity.cross(centroid, tangentialVelocity); // angular velocity converted to linear parallel to edge of circle (tangential)
-                            netVelocity.set(tangentialVelocity).addLocal(linearVelocity); // total linear + tangential velocity
-
-                            if (Math.signum(netVelocity.dot(area)) == 1) {
-                                force.set(area).multLocal(-0.5f * dragCoefficient * WATER_DENSITY * netVelocity.lengthSquared());
-                                force.multLocal(-1.0f * Math.signum(netVelocity.dot(force)));
-
-                                /* This stopping force is how we prevent objects from entering orbit upon touching water :( */
-                                stoppingForce.set(netVelocity).multLocal(-1.0f * mass * crossSectionalAreas[i] / totalCrossSectionalArea).divideLocal(timeStep);
-
-                                /* So if the stopping force is smaller, we apply that instead. */
-                                if (force.length() < stoppingForce.length()) {
-                                    rigidBody.applyForce(force.multLocal(addedMassAdjustment), centroid);
-                                } else {
-                                    rigidBody.applyForce(stoppingForce.divideLocal(STOPPING_TIME), centroid);
-                                }
-                            }
-                        }
-                    } else {
-                        // TODO this is rly borky
+                    }
+                } else {
+                    // TODO this is rly borky
 //                            if (rigidBody.isAirBuoyancyEnabled()) {
 //                                final var pressure = (float) (SEA_LEVEL_PRESSURE * Math.exp(MOLAR_MASS_OF_AIR * gravity.y * (SEA_LEVEL - location.y - centroid.y) / (GAS_CONSTANT * TEMPERATURE)));
 //                                final var buoyantForce = new Vector3f(area).multLocal(pressure);
@@ -199,22 +187,21 @@ public class PressureGenerator {
 //                                }
 //                            }
 
-                        /* Do (complex) air drag */
-                        if (rigidBody.isAirDragEnabled()) {
-                            /* air_density_at_sea_level * e^(gravity * molar_mass_of_air * sea_level / (gas_constant * temperature)) */
-                            /* 1.2 * e^(-9.8 * 0.0289644 * 62 / (8.3144598 * 300) */
-                            final var airDensity = (float) (AIR_DENSITY * Math.exp(MOLAR_MASS_OF_AIR * gravity.y * (SEA_LEVEL - location.y - centroid.y) / (GAS_CONSTANT * TEMPERATURE)));
+                    /* Do (complex) air drag */
+                    if (rigidBody.isAirDragEnabled()) {
+                        /* air_density_at_sea_level * e^(gravity * molar_mass_of_air * sea_level / (gas_constant * temperature)) */
+                        /* 1.2 * e^(-9.8 * 0.0289644 * 62 / (8.3144598 * 300) */
+                        final var airDensity = (float) (AIR_DENSITY * Math.exp(MOLAR_MASS_OF_AIR * gravity.y * (SEA_LEVEL - location.y - centroid.y) / (GAS_CONSTANT * TEMPERATURE)));
 
-                            angularVelocity.cross(centroid, tangentialVelocity); // angular velocity converted to linear parallel to edge of circle (tangential)
-                            netVelocity.set(tangentialVelocity).addLocal(linearVelocity); // total linear + tangential velocity
+                        final var tangentialVelocity = new Vector3f(angularVelocity).cross(centroid); // angular velocity converted to linear parallel to edge of circle (tangential)
+                        final var netVelocity = new Vector3f(tangentialVelocity).addLocal(linearVelocity); // total linear + tangential velocity
 
-                            if (Math.signum(netVelocity.dot(area)) == 1) {
-                                force.set(area).multLocal(-0.5f * dragCoefficient * airDensity * netVelocity.lengthSquared());
-                                force.multLocal(-1.0f * Math.signum(netVelocity.dot(force))); // make sure all the vectors are facing the same way
+                        if (Math.signum(netVelocity.dot(area)) == 1) {
+                            final var dragForce = new Vector3f(area).multLocal(-0.5f * dragCoefficient * airDensity * netVelocity.lengthSquared());
+                            dragForce.multLocal(-1.0f * Math.signum(netVelocity.dot(dragForce))); // make sure all the vectors are facing the same way
 
-                                if (Float.isFinite(force.lengthSquared()) && force.lengthSquared() > 0.0f) {
-                                    rigidBody.applyForce(force, centroid);
-                                }
+                            if (Float.isFinite(dragForce.lengthSquared()) && dragForce.lengthSquared() > 0.0f) {
+                                rigidBody.applyForce(dragForce, centroid);
                             }
                         }
                     }
@@ -223,38 +210,21 @@ public class PressureGenerator {
 
             /* Do (simple) air drag */
             if (rigidBody.getDragType() == ElementRigidBody.DragType.SIMPLE) {
-                final var box = rigidBody.getCollisionShape().boundingBox(extent, identity, shapeBox);
-                final var area = box.getExtent(extent).lengthSquared();
-                final var dragForce = force.set(linearVelocity.normalize()).multLocal(-0.5f * area * dragCoefficient * AIR_DENSITY * linearVelocity.lengthSquared());
+                final var box = rigidBody.getCollisionShape().boundingBox(new Vector3f(), new Quaternion(), new BoundingBox());
+                final var area = box.getExtent(new Vector3f()).lengthSquared();
+                final var dragForce = new Vector3f(linearVelocity.normalize()).multLocal(-0.5f * area * dragCoefficient * AIR_DENSITY * linearVelocity.lengthSquared());
 
                 if (Float.isFinite(dragForce.lengthSquared()) && dragForce.lengthSquared() > 0.0f) {
                     rigidBody.applyCentralForce(dragForce);
                 }
             }
         }
-
-        probe.pressureNs.addAndGet(System.nanoTime() - t0);
-        probe.pressureBytes.addAndGet(dev.lazurite.rayon.impl.util.Probe.alloc() - a0);
     }
 
     public static float getAddedMassForceAdjustment(List<Triangle> triangles, float mass) {
         final var n = triangles.size();
         final var sum = triangles.stream().mapToDouble(triangle -> triangle.getArea().length() * triangle.getCentroid().length()).sum();
         final var addedMass = WATER_DENSITY / (6 * n) * sum;
-        return (float) (mass / (mass + addedMass));
-    }
-
-    private static float getAddedMassForceAdjustment(List<Triangle> triangles, boolean[] submerged, int submergedCount, float mass) {
-        double sum = 0;
-
-        for (int i = 0; i < submerged.length; i++) {
-            if (submerged[i]) {
-                final var triangle = triangles.get(i);
-                sum += triangle.getArea().length() * triangle.getCentroid().length();
-            }
-        }
-
-        final var addedMass = WATER_DENSITY / (6.0 * submergedCount) * sum;
         return (float) (mass / (mass + addedMass));
     }
 }

@@ -20,17 +20,24 @@ An honest snapshot, not a release. Verified so far:
 - Dedicated server boots on NeoForge 1.21.1.
 - Client boots and joins the dedicated server.
 - Item physics works on libbulletjme 21.2.1: resting heights settle on the block
-  surface, colliders are derived from the block/item model geometry rather than a
-  hardcoded box, and explosion impulses move bodies correctly.
+  surface (stone item 101.305 on a y=100 platform, torch 101.108), colliders are
+  derived from the block/item model geometry rather than a hardcoded box, and
+  explosion impulses move bodies correctly.
+- The physics tick is optimised, measured against a three-run baseline with a noise
+  floor: allocation 738.02 → 40.37 KiB/tick (−94.5 %), chunk-cache refresh
+  11181 → 504 KiB/s (−95.5 %), terrain 3579 → 302 KiB/s (−91.6 %), terrain calls
+  61.7 → 20.5/s (−66.7 %), pressure 23919 → 632 KiB/s (−97.4 %). Two further
+  candidates were thrown away because they measured inside the noise floor. The
+  scenario, the noise floor, the full run log including the discards, and the
+  file-by-file changes are in [OPTIMIZE.md](OPTIMIZE.md).
 
 **Not verified:**
 
 - Two or more clients connected at once.
 - Singleplayer with the integrated server (only the dedicated server path is exercised).
-
-Optimisations to the tick path are in flight, so expect the physics code to change
-under you between commits. `bench.sh` and `rayon/src/main/java/dev/lazurite/rayon/impl/util/Probe.java`
-are temporary measurement scaffolding for that work and will be deleted with it.
+- Buoyancy and water drag were not re-measured after the `PressureGenerator` change.
+  The no-fluid early-out cannot alter them when any fluid column exists, but no wet
+  scenario was run.
 
 ## Building
 

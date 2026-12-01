@@ -15,17 +15,6 @@ public class Convert {
         return new AABB(min.x, min.y, min.z, max.x, max.y, max.z);
     }
 
-    /**
-     * Same result as {@link #toMinecraft(BoundingBox)}, but the two corner vectors are supplied by
-     * the caller. The box only exposes its corners through {@code getMin}/{@code getMax}, so these
-     * are the two allocations a per-tick caller can reuse.
-     */
-    public static AABB toMinecraft(BoundingBox box, Vector3f min, Vector3f max) {
-        box.getMin(min);
-        box.getMax(max);
-        return new AABB(min.x, min.y, min.z, max.x, max.y, max.z);
-    }
-
     public static BoundingBox toBullet(AABB box) {
         return new BoundingBox(toBullet(box.getCenter()),
                 (float) box.getXsize(),

@@ -1,58 +1,41 @@
 package dev.lazurite.rayon.impl.bullet.collision.space.generator;
 
 import dev.lazurite.rayon.impl.bullet.collision.space.MinecraftSpace;
-import dev.lazurite.rayon.impl.bullet.collision.space.block.BlockProperty;
 import dev.lazurite.rayon.impl.bullet.collision.space.cache.ChunkCache;
-import dev.lazurite.rayon.impl.bullet.math.Convert;
 import dev.lazurite.rayon.impl.bullet.collision.body.ElementRigidBody;
 import dev.lazurite.rayon.impl.bullet.collision.body.TerrainRigidBody;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.phys.AABB;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.HashSet;
 
 /**
  * Used for loading blocks into the simulation so that rigid bodies can interact with them.
  * <br><br>
  * Registered on {@link dev.lazurite.rayon.api.event.collision.PhysicsSpaceEvents#TICK}, not on
- * {@code STEP}: terrain membership only changes between game ticks, so running this once per tick
- * instead of once per substep triples nothing but the work.
+ * {@code STEP}: terrain membership only changes between game ticks.
  * @see MinecraftSpace
  */
 public class TerrainGenerator {
 
     public static void step(MinecraftSpace space) {
-        final long t0 = System.nanoTime();
-        final long a0 = dev.lazurite.rayon.impl.util.Probe.alloc();
-        final var probe = space.probe();
-        probe.terrainCalls.incrementAndGet();
-
         final var chunkCache = space.getChunkCache();
+        final var keep = new HashSet<TerrainRigidBody>();
         final var terrainMap = space.getTerrainMapView();
-        // Reused across ticks: the previous contents are dead once the map was read below.
-        final var keep = new HashMap<BlockPos, TerrainRigidBody>();
+        final var cursor = new BlockPos.MutableBlockPos();
 
-        final var bodies = space.getRigidBodiesByClass(ElementRigidBody.class);
-
-        for (var rigidBody : bodies) {
+        for (var rigidBody : space.getRigidBodiesByClass(ElementRigidBody.class)) {
             if (!rigidBody.terrainLoadingEnabled() || !rigidBody.isActive()) {
                 continue;
             }
 
             final var aabb = rigidBody.getCurrentMinecraftBoundingBox().inflate(0.5f);
-            final int minX = (int) Math.floor(aabb.minX), maxX = (int) Math.floor(aabb.maxX);
-            final int minY = (int) Math.floor(aabb.minY), maxY = (int) Math.floor(aabb.maxY);
-            final int minZ = (int) Math.floor(aabb.minZ), maxZ = (int) Math.floor(aabb.maxZ);
-            final var cursor = new BlockPos.MutableBlockPos();
 
-            for (int x = minX; x <= maxX; x++) {
-                for (int y = minY; y <= maxY; y++) {
-                    for (int z = minZ; z <= maxZ; z++) {
+            for (int x = (int) Math.floor(aabb.minX); x <= (int) Math.floor(aabb.maxX); x++) {
+                for (int y = (int) Math.floor(aabb.minY); y <= (int) Math.floor(aabb.maxY); y++) {
+                    for (int z = (int) Math.floor(aabb.minZ); z <= (int) Math.floor(aabb.maxZ); z++) {
                         cursor.set(x, y, z);
 
-                        final var blockData = chunkCache.getBlockDataOrNull(cursor);
+                        final ChunkCache.BlockData blockData = chunkCache.getBlockDataOrNull(cursor);
 
                         if (blockData == null) {
                             continue;
@@ -63,30 +46,30 @@ public class TerrainGenerator {
                         if (terrain == null) {
                             final var created = TerrainRigidBody.from(blockData);
                             space.addCollisionObject(created);
-                            keep.put(created.getBlockPos(), created);
+                            keep.add(created);
                         } else if (blockData.blockState() != terrain.getBlockState()) {
                             space.removeCollisionObject(terrain);
                             final var created = TerrainRigidBody.from(blockData);
                             space.addCollisionObject(created);
-                            keep.put(created.getBlockPos(), created);
+                            keep.add(created);
                         } else {
-                            keep.put(terrain.getBlockPos(), terrain);
+                            keep.add(terrain);
                         }
                     }
                 }
             }
         }
 
-        // Iterating the live view instead of a copy; removal goes through removeTerrainObjectAt,
-        // which also takes the collider out of the world. CHM iterators are weak, so a missed
-        // entry is simply caught on the next tick.
-        for (var entry : terrainMap.entrySet()) {
-            if (!keep.containsKey(entry.getKey())) {
+        // Iterating the live map; removal goes through removeTerrainObjectAt, which also takes the
+        // collider out of the world. CHM iterators are weak, so a missed entry is caught next tick.
+        final var iterator = terrainMap.entrySet().iterator();
+
+        while (iterator.hasNext()) {
+            final var entry = iterator.next();
+
+            if (!keep.contains(entry.getValue())) {
                 space.removeTerrainObjectAt(entry.getKey());
             }
         }
-
-        probe.terrainNs.addAndGet(System.nanoTime() - t0);
-        probe.terrainBytes.addAndGet(dev.lazurite.rayon.impl.util.Probe.alloc() - a0);
     }
 }

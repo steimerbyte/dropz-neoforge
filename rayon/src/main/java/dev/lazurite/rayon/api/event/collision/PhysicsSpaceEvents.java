@@ -28,9 +28,9 @@ public final class PhysicsSpaceEvents {
     @FunctionalInterface
     public interface Tick {
         /**
-         * Invoked once per game tick, after the chunk cache has been refreshed and before the
-         * simulation substeps. Work that only depends on the level (terrain colliders) belongs
-         * here, not in {@link #STEP}, which runs once per substep.
+         * Invoked once per game tick, after the chunk cache was refreshed and before the substeps.
+         * Work that only depends on level state belongs here, not in {@link #STEP}, which runs
+         * once per substep.
          * @param space the minecraft space
          */
         void onTick(MinecraftSpace space);

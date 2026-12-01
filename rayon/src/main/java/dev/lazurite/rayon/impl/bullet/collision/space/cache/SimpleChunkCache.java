@@ -85,7 +85,8 @@ public class SimpleChunkCache implements ChunkCache {
         final var level = space.getLevel();
         this.activePositions.clear();
 
-        // Hand this tick's lists back to the scratch stack instead of dropping them.
+        // Hand last tick's lists back to the scratch stack instead of dropping them: one
+        // 512-capacity list per column per tick dominated the allocation profile.
         for (var columnPositions : this.activeColumn.values()) {
             columnPositions.clear();
             this.columnScratch.add(columnPositions);
@@ -100,44 +101,39 @@ public class SimpleChunkCache implements ChunkCache {
             }
 
             final var aabb = rigidBody.getCurrentMinecraftBoundingBox().inflate(1.0f + Mth.sqrt(rigidBody.getSquaredSpeed()) / 20);
+            final int minX = (int) Math.floor(aabb.minX), maxX = (int) Math.floor(aabb.maxX);
+            final int minY = (int) Math.floor(aabb.minY), maxY = (int) Math.floor(aabb.maxY);
+            final int minZ = (int) Math.floor(aabb.minZ), maxZ = (int) Math.floor(aabb.maxZ);
 
-            for (int x = Mth.floor(aabb.minX); x <= Mth.floor(aabb.maxX); x++) {
-                for (int y = Mth.floor(aabb.minY); y <= Mth.floor(aabb.maxY); y++) {
-                    for (int z = Mth.floor(aabb.minZ); z <= Mth.floor(aabb.maxZ); z++) {
-                        final long bk0 = System.nanoTime();
+            for (int x = minX; x <= maxX; x++) {
+                for (int y = minY; y <= maxY; y++) {
+                    for (int z = minZ; z <= maxZ; z++) {
                         cursor.set(x, y, z);
-                        final long key = cursor.asLong();
 
-                        if (this.activePositions.contains(key)) {
+                        if (this.activePositions.contains(cursor.asLong())) {
                             continue;
                         }
 
-                        this.activePositions.add(key);
+                        this.activePositions.add(cursor.asLong());
 
-                        // The cache is keyed by immutable positions; the column list is rebuilt
-                        // every tick anyway, so only the long key has to survive the cursor reuse.
+                        // The cache is keyed by immutable positions; the column lists are rebuilt
+                        // every tick anyway, so only the long key has to outlive the cursor.
                         final var pos = cursor.immutable();
                         final long column = columnIndex(pos);
                         var columnPositions = this.activeColumn.get(column);
 
                         if (columnPositions == null) {
-                            // Reused across ticks: clearing is free, allocating 512-slot lists per
-                            // column per tick was ~0.5 MiB/tick on its own.
-                            columnPositions = this.columnScratch.isEmpty() ? new ArrayList<>() : this.columnScratch.remove(this.columnScratch.size() - 1);
+                            columnPositions = this.columnScratch.isEmpty()
+                                    ? new ArrayList<>()
+                                    : this.columnScratch.remove(this.columnScratch.size() - 1);
                             this.activeColumn.put(column, columnPositions);
                         }
 
                         columnPositions.add(pos);
-                        space.probe().bookNs.addAndGet(System.nanoTime() - bk0);
 
-                        final long gd0 = System.nanoTime();
-                        final var blockData = this.blockData.get(pos);
-                        space.probe().getDataNs.addAndGet(System.nanoTime() - gd0);
-                        final long bt0 = System.nanoTime();
+                        var blockData = this.blockData.get(pos);
                         final var blockState = level.getBlockState(pos);
-                        space.probe().getStateNs.addAndGet(System.nanoTime() - bt0);
 
-                        final long ld0 = System.nanoTime();
                         if (blockData != null) {
                             if (blockData.blockState() != blockState) {
                                 loadBlockData(pos, level, blockState);
@@ -145,19 +141,15 @@ public class SimpleChunkCache implements ChunkCache {
                         } else {
                             loadBlockData(pos, level, blockState);
                         }
-                        space.probe().loadNs.addAndGet(System.nanoTime() - ld0);
 
-                        final long ft0 = System.nanoTime();
                         if (this.getFluidColumnOrNull(pos) == null) {
                             loadFluidData(pos);
                         }
-                        space.probe().fluidNs.addAndGet(System.nanoTime() - ft0);
                     }
                 }
             }
         }
 
-        final long pr0 = System.nanoTime();
         this.blockData.keySet().removeIf(blockPos -> !this.activePositions.contains(blockPos.asLong()));
         this.fluidColumns.removeIf(column -> {
             var x = !isInActiveColumn(column);
@@ -171,7 +163,6 @@ public class SimpleChunkCache implements ChunkCache {
 
             return x;
         });
-        space.probe().pruneNs.addAndGet(System.nanoTime() - pr0);
     }
 
     private static long columnIndex(BlockPos blockPos) {
@@ -213,13 +204,13 @@ public class SimpleChunkCache implements ChunkCache {
     }
 
     @Override
-    public Optional<FluidColumn> getFluidColumn(BlockPos blockPos) {
-        return Optional.ofNullable(getFluidColumnOrNull(blockPos));
+    public BlockData getBlockDataOrNull(BlockPos blockPos) {
+        return this.blockData.get(blockPos);
     }
 
     @Override
-    public BlockData getBlockDataOrNull(BlockPos blockPos) {
-        return this.blockData.get(blockPos);
+    public Optional<FluidColumn> getFluidColumn(BlockPos blockPos) {
+        return Optional.ofNullable(getFluidColumnOrNull(blockPos));
     }
 
     @Override

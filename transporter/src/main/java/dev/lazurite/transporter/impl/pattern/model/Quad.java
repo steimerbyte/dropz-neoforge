@@ -39,11 +39,16 @@ public class Quad {
     }
 
     public void serialize(FriendlyByteBuf buf) {
-        for (var point : getPoints()) {
-            buf.writeDouble(point.x);
-            buf.writeDouble(point.y);
-            buf.writeDouble(point.z);
-        }
+        writePoint(buf, p1);
+        writePoint(buf, p2);
+        writePoint(buf, p3);
+        writePoint(buf, p4);
+    }
+
+    private static void writePoint(FriendlyByteBuf buf, Vec3 point) {
+        buf.writeDouble(point.x);
+        buf.writeDouble(point.y);
+        buf.writeDouble(point.z);
     }
 
     public static Quad deserialize(FriendlyByteBuf buf) {

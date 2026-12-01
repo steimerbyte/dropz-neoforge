@@ -16,6 +16,17 @@ import java.util.stream.Collectors;
 public class PlayerUtil {
     /**
      * @param entity the {@link Entity} being tracked.
+     * @return whether any player is tracking said {@link Entity}
+     */
+    public static boolean isTracking(Entity entity) {
+        final var chunkMap = ((ServerChunkCache) entity.level().getChunkSource()).chunkMap;
+        final var tracked = ((IChunkMapMixin) chunkMap).getEntityMap().get(entity.getId());
+
+        return tracked != null && !tracked.getSeenBy().isEmpty();
+    }
+
+    /**
+     * @param entity the {@link Entity} being tracked.
      * @return the set of {@link ServerPlayer}s tracking said {@link Entity}
      * @author tmvkrpxl0
      */

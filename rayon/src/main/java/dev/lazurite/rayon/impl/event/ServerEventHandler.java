@@ -98,7 +98,7 @@ public final class ServerEventHandler {
     }
 
     public static void onEntityLoad(Entity entity) {
-        if (EntityPhysicsElement.is(entity) && !PlayerUtil.tracking(entity).isEmpty()) {
+        if (EntityPhysicsElement.is(entity) && PlayerUtil.isTracking(entity)) {
             var space = MinecraftSpace.get(entity.level());
             space.getWorkerThread().execute(() -> space.addCollisionObject(EntityPhysicsElement.get(entity).getRigidBody()));
         }
@@ -112,7 +112,7 @@ public final class ServerEventHandler {
     }
 
     public static void onStopTrackingEntity(Entity entity, ServerPlayer player) {
-        if (EntityPhysicsElement.is(entity) && PlayerUtil.tracking(entity).isEmpty()) {
+        if (EntityPhysicsElement.is(entity) && !PlayerUtil.isTracking(entity)) {
             var space = MinecraftSpace.get(entity.level());
             space.getWorkerThread().execute(() -> space.removeCollisionObject(EntityPhysicsElement.get(entity).getRigidBody()));
         }
@@ -153,7 +153,7 @@ public final class ServerEventHandler {
         var level = player.level();
         var entity = level.getEntity(entityId);
 
-        if (EntityPhysicsElement.is(entity) && !PlayerUtil.tracking(entity).isEmpty()) {
+        if (EntityPhysicsElement.is(entity) && PlayerUtil.isTracking(entity)) {
             var rigidBody = EntityPhysicsElement.get(entity).getRigidBody();
 
             if (player.equals(rigidBody.getPriorityPlayer())) {

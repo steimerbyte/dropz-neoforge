@@ -31,9 +31,6 @@ public abstract class ElementRigidBody extends MinecraftRigidBody {
     private DragType dragType;
     private BoundingBox currentBoundingBox = new BoundingBox();
     private AABB currentMinecraftBoundingBox = new AABB(0, 0, 0, 0, 0 ,0);
-    // Corner scratch for updateBoundingBox: same-thread only, and it runs once per tick.
-    private final Vector3f boxMin = new Vector3f();
-    private final Vector3f boxMax = new Vector3f();
 
     public ElementRigidBody(PhysicsElement element, MinecraftSpace space, MinecraftShape shape, float mass, float dragCoefficient, float friction, float restitution) {
         super(space, shape, mass);
@@ -153,7 +150,7 @@ public abstract class ElementRigidBody extends MinecraftRigidBody {
 
     public void updateBoundingBox() {
         this.currentBoundingBox = this.boundingBox(this.currentBoundingBox);
-        this.currentMinecraftBoundingBox = Convert.toMinecraft(this.currentBoundingBox, this.boxMin, this.boxMax);
+        this.currentMinecraftBoundingBox = Convert.toMinecraft(this.currentBoundingBox);
     }
 
     public AABB getCurrentMinecraftBoundingBox() {

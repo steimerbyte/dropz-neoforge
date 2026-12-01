@@ -74,7 +74,7 @@ public interface ChunkCache {
     Optional<BlockData> getBlockData(BlockPos blockPos);
     Optional<FluidColumn> getFluidColumn(BlockPos blockPos);
 
-    /* Same lookups without the Optional wrapper: the hot paths call these per block position. */
+    /** Same lookups without the {@link Optional} wrapper: hot paths call these per block position. */
     BlockData getBlockDataOrNull(BlockPos blockPos);
     FluidColumn getFluidColumnOrNull(BlockPos blockPos);
 

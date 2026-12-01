@@ -17,7 +17,6 @@ import dev.lazurite.rayon.impl.bullet.collision.body.ElementRigidBody;
 import dev.lazurite.rayon.impl.bullet.collision.body.TerrainRigidBody;
 import dev.lazurite.rayon.impl.bullet.collision.space.generator.TerrainGenerator;
 import dev.lazurite.rayon.impl.event.network.EntityNetworking;
-import dev.lazurite.rayon.impl.util.Probe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.MinecraftServer;
@@ -47,8 +46,6 @@ public class MinecraftSpace extends PhysicsSpace {
 
     private volatile boolean stepping;
     private final Set<SectionPos> previousBlockUpdates;
-
-    private final Probe.Counters probe = new Probe.Counters();
 
     /**
      * Allows users to retrieve the {@link MinecraftSpace} associated
@@ -103,34 +100,24 @@ public class MinecraftSpace extends PhysicsSpace {
             rigidBody.updateFrame();
         }
 
-        probe.tick(level.dimension().location().getPath(), bodies.size());
-
         if (!isStepping() && !isEmpty()) {
             this.stepping = true;
 
-            if (!this.previousBlockUpdates.isEmpty()) {
-                for (var rigidBody : bodies) {
-                    if (!rigidBody.terrainLoadingEnabled()) {
-                        continue;
-                    }
+            for (var rigidBody : getRigidBodiesByClass(ElementRigidBody.class)) {
+                if (!rigidBody.terrainLoadingEnabled()) {
+                    continue;
+                }
 
-                    for (var blockPos : this.previousBlockUpdates) {
-                        if (rigidBody.isNear(blockPos)) {
-                            rigidBody.activate();
-                            break;
-                        }
+                for (var blockPos : this.previousBlockUpdates) {
+                    if (rigidBody.isNear(blockPos)) {
+                        rigidBody.activate();
+                        break;
                     }
                 }
-                this.previousBlockUpdates.clear();
             }
+            this.previousBlockUpdates.clear();
 
-            {
-                final long t0 = System.nanoTime();
-                final long a0 = Probe.alloc();
-                this.chunkCache.refreshAll();
-                probe.refreshNs.addAndGet(System.nanoTime() - t0);
-                probe.refreshBytes.addAndGet(Probe.alloc() - a0);
-            }
+            this.chunkCache.refreshAll();
 
             // Step 3 times per tick, re-evaluating forces each step
             for (int i = 0; i < 3; ++i) {
@@ -235,17 +222,13 @@ public class MinecraftSpace extends PhysicsSpace {
         return Optional.ofNullable(terrainMap.get(blockPos));
     }
 
-    public TerrainRigidBody getTerrainObjectAtOrNull(BlockPos blockPos) {
-        return terrainMap.get(blockPos);
-    }
-
     /**
-     * The live terrain map. Read-only: callers outside this class must go through
-     * {@link #addCollisionObject} / {@link #removeTerrainObjectAt} so the colliders follow the map.
-     * {@link #getTerrainMap()} copies, which the per-tick generator cannot afford.
+     * The live terrain map, for callers that iterate it every tick. A copy ({@link #getTerrainMap})
+     * costs the whole map per call; mutation still has to go through
+     * {@link #removeTerrainObjectAt} so the colliders follow the map.
      */
     public Map<BlockPos, TerrainRigidBody> getTerrainMapView() {
-        return Collections.unmodifiableMap(this.terrainMap);
+        return this.terrainMap;
     }
 
     public void removeTerrainObjectAt(BlockPos blockPos) {
@@ -266,10 +249,6 @@ public class MinecraftSpace extends PhysicsSpace {
         }
 
         return out;
-    }
-
-    public Probe.Counters probe() {
-        return this.probe;
     }
 
     public PhysicsThread getWorkerThread() {
