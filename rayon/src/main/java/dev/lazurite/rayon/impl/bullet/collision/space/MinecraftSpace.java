@@ -103,7 +103,7 @@ public class MinecraftSpace extends PhysicsSpace {
         if (!isStepping() && !isEmpty()) {
             this.stepping = true;
 
-            for (var rigidBody : getRigidBodiesByClass(ElementRigidBody.class)) {
+            for (var rigidBody : bodies) {
                 if (!rigidBody.terrainLoadingEnabled()) {
                     continue;
                 }

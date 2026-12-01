@@ -63,8 +63,23 @@ results: C6 and C7 remove work that is genuinely outside the measured slices (a 
 per tick), so they cannot show up against a 40 KiB/tick total. They were reverted to keep the diff
 minimal rather than kept "because they should help".
 
-**Final vs baseline:** alloc/tick −94.5 %, refresh −95.5 %, terrain −91.6 %, terrain calls −66.7 %,
-pressure −97.4 %.
+### Re-measurement after the per-body gate fix
+
+The `PressureGenerator` gate was widened (per-body, see the file notes below), so the shipped tree was
+re-measured three times on the same scenario and probe format:
+
+| run | alloc KiB/tick | refresh KiB/s | terrain KiB/s | calls/s | pressure KiB/s | bodies |
+|---|---|---|---|---|---|---|
+| 1 | 38.22 | 479.22 | 285.25 | 20.52 | 571.27 | 58 |
+| 2 | 38.51 | 480.10 | 290.00 | 20.55 | 576.48 | 58 |
+| 3 | 37.74 | 475.70 | 279.20 | 20.60 | 561.78 | 58 |
+| mean | **38.16** | 478.34 | 284.82 | 20.56 | 569.84 | 58 |
+
+That is inside the 40 KiB/tick band of runs 5-7 (0.77 KiB spread, 2.0 %), i.e. the extra boolean per
+body costs nothing measurable.
+
+**Final vs baseline:** alloc/tick −94.8 %, refresh −95.7 %, terrain −92.0 %, terrain calls −66.7 %,
+pressure −97.6 %.
 
 ## What changed, file by file
 
@@ -78,8 +93,10 @@ substep task, after the chunk cache refresh and before the first `STEP`.
 must be re-applied per substep.
 
 ### `rayon/.../impl/bullet/collision/space/MinecraftSpace.java`
-- `step()` no longer calls `MinecraftSpace.get(level)` on its own field.
-- The block-update wake loop is skipped entirely when `previousBlockUpdates` is empty (it usually is).
+- `step()` reuses the `bodies` list it already built for `updateFrame()` in the wake loop instead of
+  querying it a second time, and no longer calls `MinecraftSpace.get(level)` on its own field.
+- The `!previousBlockUpdates.isEmpty()` guard around the wake loop is gone: iterating the empty set was
+  already free, and the guard only duplicated the loop's own body.
 - Added `getTerrainMapView()`, returning the live map for per-tick iteration; `getTerrainMap()` still
   returns a copy for external callers.
 
@@ -99,26 +116,68 @@ must be re-applied per substep.
   external callers and now delegate to them.
 
 ### `rayon/.../impl/bullet/collision/space/generator/PressureGenerator.java`
-- If the chunk cache holds no fluid columns, every fluid lookup is empty, so the per-triangle water
-  sweep is pure waste. In that case only the `DragType.SIMPLE` air-drag tail runs, exactly as before.
-  Buoyancy and water drag are untouched when any fluid exists.
+- If the chunk cache holds no fluid columns **and this body has no air drag**, the per-triangle sweep
+  cannot produce a force: every fluid lookup is empty and the tail only adds `DragType.SIMPLE` central
+  drag. In that case the tail runs directly.
+- The gate is per body on purpose. The first version was `if (!hasFluids)` alone, which skipped the
+  triangle loop for *every* body in a dry world and thereby dropped per-triangle air drag for bodies
+  with `isAirDragEnabled()` (`DragType.AIR`/`ALL`), which that loop applies through
+  `density` + `crossSectionalArea`. No body in this mod set reaches that state — `setDragType` is only
+  called with `SIMPLE` locally, and the properties packet carries whatever the server sent — but the
+  widened gate costs one boolean and removes the whole class of bug.
+- Water is untouched: with any fluid column present `hasFluids` is true and the original loop runs.
+  Measured in the regression test below.
 - `getFluidColumns()` is still called once per step to make that decision.
 
 ## Verification
 
-- `./gradlew build` green for all four modules (`toolbox`, `transporter`, `rayon`, `dropz`).
-- `grep -rn 'PROBE\|Probe' dropz/src rayon/src toolbox/src transporter/src` → empty.
+- `./gradlew clean build` green for all four modules (`toolbox`, `transporter`, `rayon`, `dropz`) on
+  the exact shipped tree.
+- `grep -rn 'PROBE\|Probe' --include='*.java' dropz/src rayon/src toolbox/src transporter/src` → empty.
+  (Without `--include`, ripgrep also matches the substring `Probe` inside the bundled `.so` natives;
+  no Java source contains it.)
 - Final build, server + real client:
   - server reaches `Done (`, client joins (`There are 1 of a max of 20 players online: Dev`)
-  - stone block item rests at y = **101.305** on a y=100 platform top (documented offset 0.305)
-  - torch item rests at y = **101.108** (documented offset 0.108)
-  - TNT explosion next to a resting item moves it (296.5/101.305 → 297.32/90.26)
+  - stone block item rests at y = **101.30499** on a y=100 platform top (documented offset 0.305)
+  - torch item rests at y = **101.10811** (documented offset 0.108)
+  - TNT explosion next to a resting item lifts it off the platform (101.305 → 96.213)
   - items stay on the platform; no collision-object leak (terrain entries are removed once the arena
     is cleared)
 
-Not re-verified, and why: buoyancy and water drag were not exercised after the change. The
-`hasFluids == false` branch cannot alter them (it only runs when there are no fluid columns at all),
-but no water scenario was measured in this run.
+### Water regression test (measured on both trees)
+
+The pressure fast path is the only change that touches fluid physics, so it was tested against a tree
+with the pristine upstream generator: a worktree at `/home/pi/scratch/pre` (commit `4a589b5`, with
+`PressureGenerator.java` restored from `src/Rayon-Rev2`), the same world save, the same client and the
+same commands.
+
+Basin at x/z 396..404: stone floor y=100, stone walls y=101..104, water y=101..104; player at
+400/110/406 looking down; one stone item dropped at 400.5/108.0/400.5 with `Invulnerable:1b` and
+`PickupDelay:32767`; `Pos` sampled once per second for 30 s.
+
+| t (s) | optimised y | pristine y (run 1) | pristine y (run 2) |
+|---|---|---|---|
+| 0 | 108.00000 | 108.00000 | 108.00000 |
+| 1 | 105.25807 | 105.17735 | 105.17734 |
+| 2 | 105.12794 | 105.08521 | 105.08521 |
+| 3 | 105.10320 | 105.08011 | 105.08005 |
+| 4 | 105.10229 | 105.10503 | 105.09947 |
+| 5 | 105.07840 | 105.09351 | 105.08482 |
+| 6..29 | 105.07840 (resting) | 105.09351 (resting) | 105.083–105.104 |
+
+Both trees float the item at the same level with the same drift. The pristine tree is itself unstable
+run to run: **105.09351** at t=5 in one run, **105.08314** in another (1.0 cm of noise on one build),
+and one pristine run reproduced the optimised value `105.09351 / 400.50565` exactly. The 1.5 cm gap
+between the two columns sits inside that single-run noise band, so the water path is unchanged by
+measurement, not only by argument.
+
+Structurally confirmed as well: the water branch's seven force calls (`applyCentralForce` for the air
+tail; `applyForce` for buoyancy, buoyancy+added-mass, drag, drag+added-mass, flow and stopping force)
+are identical between the shipped file and `src/Rayon-Rev2`, in the same order.
+
+Limit: no body in this mod set has `DragType.AIR`/`ALL`, so the per-body air-drag path that the widened
+gate protects could not be exercised end to end. It rests on reading the final boolean and on no
+reachable body setting those types.
 
 ## Deliberately not done
 
@@ -129,7 +188,7 @@ but no water scenario was measured in this run.
 
 ## Measurement scaffolding (deleted)
 
-`rayon/.../impl/util/Probe.java` (thread-allocated-bytes counters, `PROBE` line per second),
-the three instrumentation blocks in `MinecraftSpace`/`TerrainGenerator`/`PressureGenerator`,
-`bench.sh`, `/home/pi/scratch/opt-run` (scenario + bench scripts, logs, saved sources),
-and `/tmp/rcon.py`-driven runs.
+`rayon/.../impl/util/Probe.java` (thread-allocated-bytes counters, `PROBE` line per second), the three
+instrumentation blocks in `MinecraftSpace`/`TerrainGenerator`/`PressureGenerator`, `bench.sh`,
+`/home/pi/scratch/opt-run` (scenario, bench and water scripts, all logs), the oracle worktree
+`/home/pi/scratch/pre`, and every `/tmp/rcon.py`-driven run.

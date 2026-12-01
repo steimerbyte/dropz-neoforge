@@ -40,8 +40,8 @@ public class PressureGenerator {
         final var angularVelocity = new Vector3f();
         final var rotation = new Quaternion();
 
-        // A space with no fluid columns in range cannot submerge anything: getFluidColumn is empty
-        // for every triangle, so the sweep would only feed zero water forces.
+        // Fluid forces need fluid columns, but air drag does not: a body with air drag enabled has
+        // to keep running the per-triangle loop even in a dry world.
         final boolean hasFluids = !chunkCache.getFluidColumns().isEmpty();
 
         for (var rigidBody : space.getRigidBodiesByClass(ElementRigidBody.class)) {
@@ -67,7 +67,8 @@ public class PressureGenerator {
             final var mass = rigidBody.getMass();
             final var dragCoefficient = rigidBody.getDragCoefficient();
 
-            if (!hasFluids) {
+            // fast path only when this body would not have entered the triangle loop anyway
+            if (!hasFluids && !rigidBody.isAirDragEnabled()) {
                 /* Do (simple) air drag */
                 if (rigidBody.getDragType() == ElementRigidBody.DragType.SIMPLE) {
                     final var box = rigidBody.getCollisionShape().boundingBox(new Vector3f(), new Quaternion(), new BoundingBox());
