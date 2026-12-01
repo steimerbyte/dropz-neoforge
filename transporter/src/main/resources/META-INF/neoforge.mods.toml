@@ -1,0 +1,32 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "transporter"
+version = "1.6.1"
+displayName = "Transporter"
+authors = "Lazurite Team"
+description = "Captures item, block and entity model geometry for collision shapes."
+logoFile = "icon.png"
+
+[[dependencies.transporter]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.transporter]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.transporter]]
+modId = "toolbox"
+type = "required"
+versionRange = "[1.6.0,)"
+ordering = "NONE"
+side = "BOTH"

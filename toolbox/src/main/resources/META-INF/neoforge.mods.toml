@@ -1,0 +1,29 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/LazuriteMC/Lazurite-Toolbox/issues"
+
+[[mixins]]
+config = "toolbox.mixins.json"
+
+[[mods]]
+modId = "toolbox"
+version = "1.6.1"
+displayName = "Lazurite Toolbox"
+authors = "Lazurite Team"
+description = "Shared utilities for the Lazurite mods."
+logoFile = "icon.png"
+
+[[dependencies.toolbox]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.toolbox]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"

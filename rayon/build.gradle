@@ -1,0 +1,30 @@
+plugins { id 'net.neoforged.moddev' }
+
+version = '1.7.3+1.21.1-neoforge'
+
+neoForge {
+    enable {
+        version = project.neoforge_version
+        disableRecompilation = true
+    }
+    mods {
+        rayon { sourceSet sourceSets.main }
+    }
+    runs {
+        server { server() }
+    }
+}
+
+dependencies {
+    implementation project(':toolbox')
+    implementation project(':transporter')
+    api 'com.github.stephengold:Libbulletjme:21.2.1'
+    jarJar(implementation('com.github.stephengold:Libbulletjme')) {
+        version {
+            strictly '[21.0, 22.0)'
+            prefer '21.2.1'
+        }
+    }
+    additionalRuntimeClasspath 'com.github.stephengold:Libbulletjme:21.2.1'
+    compileOnly 'org.spongepowered:mixin:0.8.5'
+}

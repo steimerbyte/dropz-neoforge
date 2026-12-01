@@ -1,0 +1,21 @@
+plugins { id 'net.neoforged.moddev' }
+
+version = '1.6.1+1.21.1-neoforge'
+
+neoForge {
+    enable {
+        version = project.neoforge_version
+        disableRecompilation = true
+    }
+    mods {
+        toolbox { sourceSet sourceSets.main }
+    }
+    runs {
+        server { server() }
+        client { client() }
+    }
+}
+
+dependencies {
+    compileOnly 'org.spongepowered:mixin:0.8.5'
+}

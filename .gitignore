@@ -1,0 +1,26 @@
+build/
+*/build/
+run/
+*/run/
+.gradle/
+*.log
+logs/
+scratch/
+world/
+world_*/
+server.properties
+eula.txt
+ops.json
+whitelist.json
+banned-ips.json
+banned-players.json
+usercache.json
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Upstream reference clones under the ROOT src/ only - each has its own .git and is not
+# part of this port. Anchored with a leading slash: a bare "src/" would also ignore
+# each module's own rayon/src, dropz/src, ...
+/src/

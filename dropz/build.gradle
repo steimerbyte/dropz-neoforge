@@ -1,0 +1,29 @@
+plugins { id 'net.neoforged.moddev' }
+
+version = '2.4.1+1.21.1-neoforge'
+
+neoForge {
+    enable {
+        version = project.neoforge_version
+        disableRecompilation = true
+    }
+    mods {
+        dropz { sourceSet sourceSets.main }
+    }
+    runs {
+        server {
+            server()
+            jvmArgument '-Dmixin.debug.export=true'
+        }
+        client {
+            client()
+        }
+    }
+}
+
+dependencies {
+    implementation project(':toolbox')
+    implementation project(':transporter')
+    implementation project(':rayon')
+    compileOnly 'org.spongepowered:mixin:0.8.5'
+}

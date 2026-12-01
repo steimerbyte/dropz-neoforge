@@ -1,0 +1,50 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/LazuriteMC/Dropz/issues"
+
+[[mixins]]
+config = "dropz.mixins.json"
+
+[[mods]]
+modId = "dropz"
+version = "2.4.1"
+displayName = "Dropz"
+authors = "Lazurite Team"
+description = "Dynamic item drops: dropped items are rigid bodies instead of hovering sprites."
+logoFile = "icon.png"
+
+[[dependencies.dropz]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.dropz]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.dropz]]
+modId = "toolbox"
+type = "required"
+versionRange = "[1.6.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.dropz]]
+modId = "transporter"
+type = "required"
+versionRange = "[1.6.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.dropz]]
+modId = "rayon"
+type = "required"
+versionRange = "[1.7.0,)"
+ordering = "NONE"
+side = "BOTH"
