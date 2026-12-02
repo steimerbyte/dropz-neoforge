@@ -31,6 +31,30 @@ An honest snapshot, not a release. Verified so far:
   scenario, the noise floor, the full run log including the discards, the
   re-measurement, and the file-by-file changes are in [OPTIMIZE.md](OPTIMIZE.md).
 
+## Screenshots
+
+All five from a real NeoForge 1.21.1 client against the dedicated server — no staged
+scenes, no renderer tricks.
+
+<img src="docs/slides/imgs/01-falling.png" width="420" alt="Dropped items falling, scattered freely"> <img src="docs/slides/imgs/02-resting.png" width="420" alt="Twelve seconds later: settled, not merged">
+<img src="docs/slides/imgs/03-explosion.png" width="420" alt="TNT expulsion throwing eight diamonds"> <img src="docs/slides/imgs/04-water.png" width="420" alt="Six logs sunk to the bottom of the pond">
+
+<img src="docs/slides/imgs/05-item-geometry.png" width="420" alt="Block item resting at 101.305, torch at 101.108">
+
+*Items fall separately and come to rest as individual bodies instead of merging into
+one stack; TNT impulses throw them; they drop through water and settle on the bottom.
+The last shot is the geometry proof: colliders come from the model, so the block item
+rests at 101.305 and the torch at 101.108 rather than both on a shared cube.*
+
+## Slides
+
+A ten-slide deck on the port and the optimisation, one HTML file per slide at 960×540:
+[`docs/slides/`](docs/slides/), `slide-01.html` … `slide-10.html`, with rendered
+previews in [`docs/slides/preview/`](docs/slides/preview/). PDF is not included —
+print the slides in order from a browser.
+
+<img src="docs/slides/preview/slide-01.png" width="640" alt="Deck cover">
+
 **Not verified:**
 
 - Two or more clients connected at once.
