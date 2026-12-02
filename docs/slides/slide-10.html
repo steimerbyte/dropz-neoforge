@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Rayon · Dropz auf NeoForge 1.21.1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #000;
+}
+.slide-content {
+  width: 960px;
+  height: 540px;
+  position: relative;
+  transform-origin: center center;
+}
+</style>
+<script>
+function scaleSlide() {
+  const slide = document.querySelector('.slide-content');
+  if (!slide) return;
+  const slideWidth = 960;
+  const slideHeight = 540;
+  const scaleX = window.innerWidth / slideWidth;
+  const scaleY = window.innerHeight / slideHeight;
+  const scale = Math.min(scaleX, scaleY);
+  slide.style.width = slideWidth + 'px';
+  slide.style.height = slideHeight + 'px';
+  slide.style.transform = `scale(${scale})`;
+  slide.style.transformOrigin = 'center center';
+  slide.style.flexShrink = '0';
+}
+window.addEventListener('load', scaleSlide);
+window.addEventListener('resize', scaleSlide);
+</script>
+</head>
+<body>
+<div class="slide-content" style="background:#000814; font-family:'Times New Roman', serif;">
+  <p style="position:absolute; left:64px; top:40px; margin:0; font-size:34px; font-weight:700; color:#ffd60a;">Zusammenfassung</p>
+  <svg width="864" height="2" style="position:absolute; left:64px; top:104px;" aria-hidden="true">
+    <rect width="864" height="2" fill="#ffc300" fill-opacity="0.5"></rect>
+  </svg>
+  <p style="position:absolute; left:64px; top:150px; margin:0; font-size:32px; font-weight:700; color:#ffd60a;">&minus;94,8 %</p>
+  <p style="position:absolute; left:64px; top:194px; margin:0; font-size:13px; color:#ffc300;">Heap pro Tick</p>
+  <p style="position:absolute; left:64px; top:212px; margin:0; font-size:11px; color:rgba(255,195,0,0.6);">738,02 &rarr; 38,16 KiB</p>
+  <p style="position:absolute; left:356px; top:150px; margin:0; font-size:32px; font-weight:700; color:#ffd60a;">1&times; / Tick</p>
+  <p style="position:absolute; left:356px; top:194px; margin:0; font-size:13px; color:#ffc300;">Terrain-Sync</p>
+  <p style="position:absolute; left:356px; top:212px; margin:0; font-size:11px; color:rgba(255,195,0,0.6);">vorher 3&times; pro Tick</p>
+  <p style="position:absolute; left:648px; top:150px; margin:0; font-size:32px; font-weight:700; color:#ffd60a;">485 &rarr; 40 ns</p>
+  <p style="position:absolute; left:648px; top:194px; margin:0; font-size:13px; color:#ffc300;">Event-Dispatch</p>
+  <p style="position:absolute; left:648px; top:212px; margin:0; font-size:11px; color:rgba(255,195,0,0.6);">inkl. Primitiv-Bug-Fix</p>
+  <svg width="864" height="1" style="position:absolute; left:64px; top:252px;" aria-hidden="true">
+    <rect width="864" height="1" fill="#003566"></rect>
+  </svg>
+  <p style="position:absolute; left:64px; top:268px; margin:0; font-size:18px; color:#ffd60a;">Nicht verifiziert &mdash; bewusst benannt</p>
+  <p style="position:absolute; left:64px; top:302px; width:396px; margin:0; font-size:13px; line-height:19px; color:rgba(255,195,0,0.75);">Multi-Client mit mehr als einem Spieler, Singleplayer-Integrated-Server, und der <span style="font-family:monospace;">DragType.AIR</span>/<span style="font-family:monospace;">ALL</span>-Pfad &mdash; kein Body in diesem Mod-Set nimmt ihn, er h&auml;ngt an einer Boolean, nicht an einem Test.</p>
+  <svg width="420" height="112" style="position:absolute; left:508px; top:290px;" aria-hidden="true">
+    <rect width="420" height="112" fill="#001d3d"></rect>
+    <rect x="0" y="0" width="3" height="112" fill="#ffd60a"></rect>
+  </svg>
+  <p style="position:absolute; left:528px; top:300px; margin:0; font-size:12px; color:#ffc300;">Release</p>
+  <p style="position:absolute; left:528px; top:322px; width:380px; margin:0; font-size:12px; line-height:18px; color:rgba(255,195,0,0.8);">github.com/steimerbyte/dropz-neoforge<br>Tag v0.1.0-port (7889e5e) &middot; MIT &middot; Quell-Code, keine Jar</p>
+  <p style="position:absolute; left:528px; top:374px; width:380px; margin:0; font-size:11px; line-height:16px; color:rgba(255,195,0,0.55);">Detailbericht im Repo: OPTIMIZE.md, mit Run-Log und verworfener Kandidaten.</p>
+  <svg width="864" height="2" style="position:absolute; left:64px; top:452px;" aria-hidden="true">
+    <rect width="864" height="2" fill="#003566"></rect>
+  </svg>
+  <p style="position:absolute; left:64px; top:466px; width:820px; margin:0; font-size:12px; color:rgba(255,195,0,0.6);">Alle Zahlen aus gemessenen L&auml;ufen, nicht gesch&auml;tzt. Wo etwas nicht gepr&uuml;ft wurde, steht das da.</p>
+  <svg style="position:absolute; right:32px; bottom:24px;" width="48" height="28" viewBox="0 0 48 28" aria-hidden="true">
+    <rect width="48" height="28" rx="14" fill="#003566"></rect>
+    <text x="24" y="14" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="600" fill="#ffd60a">10</text>
+  </svg>
+</div>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Rayon · Dropz auf NeoForge 1.21.1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #000;
+}
+.slide-content {
+  width: 960px;
+  height: 540px;
+  position: relative;
+  transform-origin: center center;
+}
+</style>
+<script>
+function scaleSlide() {
+  const slide = document.querySelector('.slide-content');
+  if (!slide) return;
+  const slideWidth = 960;
+  const slideHeight = 540;
+  const scaleX = window.innerWidth / slideWidth;
+  const scaleY = window.innerHeight / slideHeight;
+  const scale = Math.min(scaleX, scaleY);
+  slide.style.width = slideWidth + 'px';
+  slide.style.height = slideHeight + 'px';
+  slide.style.transform = `scale(${scale})`;
+  slide.style.transformOrigin = 'center center';
+  slide.style.flexShrink = '0';
+}
+window.addEventListener('load', scaleSlide);
+window.addEventListener('resize', scaleSlide);
+</script>
+</head>
+<body>
+<div class="slide-content" style="background:#001d3d; font-family:'Times New Roman', serif;">
+  <p style="position:absolute; left:64px; top:40px; margin:0; font-size:34px; font-weight:700; color:#ffd60a;">Methodik</p>
+  <p style="position:absolute; left:66px; top:82px; margin:0; font-size:14px; color:rgba(255,195,0,0.7);">autoresearch-Loop: messen, ein Kandidat, entscheiden &mdash; neun Runs</p>
+  <svg width="864" height="2" style="position:absolute; left:64px; top:108px;" aria-hidden="true">
+    <rect width="864" height="2" fill="#ffc300" fill-opacity="0.5"></rect>
+  </svg>
+  <svg width="30" height="30" style="position:absolute; left:64px; top:146px;" viewBox="0 0 30 30" aria-hidden="true">
+    <circle cx="15" cy="15" r="14" fill="none" stroke="#ffc300" stroke-width="2"></circle>
+    <text x="15" y="15" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="#ffd60a">1</text>
+  </svg>
+  <p style="position:absolute; left:64px; top:186px; width:250px; margin:0; font-size:16px; color:#ffd60a;">Baseline &times;3</p>
+  <p style="position:absolute; left:64px; top:212px; width:250px; margin:0; font-size:12px; line-height:17px; color:rgba(255,195,0,0.65);">unver&auml;nderte Quellen, gleiches Szenario, Streubreite als Noise-Floor</p>
+  <svg width="30" height="30" style="position:absolute; left:356px; top:146px;" viewBox="0 0 30 30" aria-hidden="true">
+    <circle cx="15" cy="15" r="14" fill="none" stroke="#ffc300" stroke-width="2"></circle>
+    <text x="15" y="15" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="#ffd60a">2</text>
+  </svg>
+  <p style="position:absolute; left:356px; top:186px; width:250px; margin:0; font-size:16px; color:#ffd60a;">Ein Kandidat pro Run</p>
+  <p style="position:absolute; left:356px; top:212px; width:250px; margin:0; font-size:12px; line-height:17px; color:rgba(255,195,0,0.65);">nie f&uuml;nf &Auml;nderungen auf einmal &mdash; sonst ist nicht zuordenbar, was half</p>
+  <svg width="30" height="30" style="position:absolute; left:648px; top:146px;" viewBox="0 0 30 30" aria-hidden="true">
+    <circle cx="15" cy="15" r="14" fill="none" stroke="#ffc300" stroke-width="2"></circle>
+    <text x="15" y="15" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="#ffd60a">3</text>
+  </svg>
+  <p style="position:absolute; left:648px; top:186px; width:250px; margin:0; font-size:16px; color:#ffd60a;">Halten nur &uuml;ber dem Floor</p>
+  <p style="position:absolute; left:648px; top:212px; width:250px; margin:0; font-size:12px; line-height:17px; color:rgba(255,195,0,0.65);">sonst zur&uuml;ckbauen und als verworfen protokollieren</p>
+  <svg width="864" height="1" style="position:absolute; left:64px; top:264px;" aria-hidden="true">
+    <rect width="864" height="1" fill="#003566"></rect>
+  </svg>
+  <p style="position:absolute; left:64px; top:278px; margin:0; font-size:19px; color:#ffd60a;">Bilanz der neun Runs</p>
+  <p style="position:absolute; left:64px; top:312px; width:400px; margin:0; font-size:13px; line-height:18px; color:#ffc300;">5 gehalten: Terrain-Event, Terrain-Schleifen, Live-Map, Listen-Recycling, Pressure-Gate.</p>
+  <p style="position:absolute; left:64px; top:348px; width:400px; margin:0; font-size:13px; line-height:18px; color:rgba(255,195,0,0.62);">2 verworfen: der Merge der <span style="font-family:monospace;">getRigidBodiesByClass</span>-Aufrufe und <span style="font-family:monospace;">Convert.toMinecraft</span> mit aufrufer-eigenen Ecken &mdash; beide im Rauschen, also zur&uuml;ckgebaut statt aus Prinzip behalten.</p>
+  <svg width="380" height="86" style="position:absolute; left:520px; top:306px;" aria-hidden="true">
+    <rect width="380" height="86" fill="#000814"></rect>
+    <rect x="0" y="0" width="3" height="86" fill="#ffc300"></rect>
+  </svg>
+  <p style="position:absolute; left:538px; top:314px; width:350px; margin:0; font-size:12px; line-height:17px; color:#ffc300;">Wasser-A/B gegen Commit 4a589b5: Item ruht bei y = 105,078 (optimiert) gegen 105,083&ndash;105,104 (Original). 1 cm Einzel-Run-Noise, alle sieben Kraftaufrufe strukturell identisch.</p>
+  <svg style="position:absolute; right:32px; bottom:24px;" width="48" height="28" viewBox="0 0 48 28" aria-hidden="true">
+    <rect width="48" height="28" rx="14" fill="#003566"></rect>
+    <text x="24" y="14" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="600" fill="#ffd60a">08</text>
+  </svg>
+</div>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Rayon · Dropz auf NeoForge 1.21.1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #000;
+}
+.slide-content {
+  width: 960px;
+  height: 540px;
+  position: relative;
+  transform-origin: center center;
+}
+</style>
+<script>
+function scaleSlide() {
+  const slide = document.querySelector('.slide-content');
+  if (!slide) return;
+  const slideWidth = 960;
+  const slideHeight = 540;
+  const scaleX = window.innerWidth / slideWidth;
+  const scaleY = window.innerHeight / slideHeight;
+  const scale = Math.min(scaleX, scaleY);
+  slide.style.width = slideWidth + 'px';
+  slide.style.height = slideHeight + 'px';
+  slide.style.transform = `scale(${scale})`;
+  slide.style.transformOrigin = 'center center';
+  slide.style.flexShrink = '0';
+}
+window.addEventListener('load', scaleSlide);
+window.addEventListener('resize', scaleSlide);
+</script>
+</head>
+<body>
+<div class="slide-content" style="background:#001d3d; font-family:'Times New Roman', serif;">
+  <p style="position:absolute; left:64px; top:40px; margin:0; font-size:34px; font-weight:700; color:#ffd60a;">Die f&uuml;nf teuersten Zeilen</p>
+  <p style="position:absolute; left:66px; top:82px; margin:0; font-size:14px; color:rgba(255,195,0,0.7);">gemessen im 60-Item-Szenario, Baseline 738,02 KiB Heap pro Tick</p>
+  <svg width="832" height="2" style="position:absolute; left:64px; top:106px;" aria-hidden="true">
+    <rect width="832" height="2" fill="#ffc300" fill-opacity="0.5"></rect>
+  </svg>
+  <p style="position:absolute; left:64px; top:114px; width:96px; margin:0; font-size:11px; letter-spacing:2px; color:rgba(255,195,0,0.5);">KOSTEN</p>
+  <p style="position:absolute; left:172px; top:114px; width:320px; margin:0; font-size:11px; letter-spacing:2px; color:rgba(255,195,0,0.5);">URSACHE</p>
+  <p style="position:absolute; left:508px; top:114px; width:388px; margin:0; font-size:11px; letter-spacing:2px; color:rgba(255,195,0,0.5);">MASSNAHME</p>
+
+  <p style="position:absolute; left:64px; top:138px; margin:0; width:96px; font-size:19px; font-weight:700; color:#ffd60a;">3&times;</p>
+  <p style="position:absolute; left:172px; top:140px; width:324px; margin:0; font-size:13px; line-height:18px; color:#ffc300;">Terrain-Sync lief pro Substep, obwohl Terrain zwischen Ticks nur wechselt</p>
+  <p style="position:absolute; left:508px; top:140px; width:388px; margin:0; font-size:13px; line-height:18px; color:rgba(255,195,0,0.62);">TerrainGenerator hing am Per-Substep-Event &mdash; jetzt einmal pro Tick</p>
+  <svg width="832" height="1" style="position:absolute; left:64px; top:184px;" aria-hidden="true">
+    <rect width="832" height="1" fill="#003566"></rect>
+  </svg>
+  <p style="position:absolute; left:64px; top:200px; margin:0; width:96px; font-size:19px; font-weight:700; color:#ffd60a;">0,5 MiB</p>
+  <p style="position:absolute; left:172px; top:202px; width:324px; margin:0; font-size:13px; line-height:18px; color:#ffc300;">pro Tick: <span style="font-family:monospace;">new ObjectArrayList&lt;&gt;(512)</span> pro Spalte in <span style="font-family:monospace;">refreshAll</span></p>
+  <p style="position:absolute; left:508px; top:202px; width:388px; margin:0; font-size:13px; line-height:18px; color:rgba(255,195,0,0.62);">Listen werden recycelt statt jeden Tick neu angelegt</p>
+  <svg width="832" height="1" style="position:absolute; left:64px; top:246px;" aria-hidden="true">
+    <rect width="832" height="1" fill="#003566"></rect>
+  </svg>
+  <p style="position:absolute; left:64px; top:262px; margin:0; width:96px; font-size:19px; font-weight:700; color:#ffd60a;">2&times;</p>
+  <p style="position:absolute; left:172px; top:264px; width:324px; margin:0; font-size:13px; line-height:18px; color:#ffc300;"><span style="font-family:monospace;">BlockPos.betweenClosedStream</span> + <span style="font-family:monospace;">Optional</span> pro Blockposition, zwei P&auml;sse pro Tick</p>
+  <p style="position:absolute; left:508px; top:264px; width:388px; margin:0; font-size:13px; line-height:18px; color:rgba(255,195,0,0.62);">int-Schleifen mit wiederverwendetem Cursor, Lookup ohne Optional</p>
+  <svg width="832" height="1" style="position:absolute; left:64px; top:308px;" aria-hidden="true">
+    <rect width="832" height="1" fill="#003566"></rect>
+  </svg>
+  <p style="position:absolute; left:64px; top:324px; margin:0; width:96px; font-size:19px; font-weight:700; color:#ffd60a;">1 Kopie</p>
+  <p style="position:absolute; left:172px; top:326px; width:324px; margin:0; font-size:13px; line-height:18px; color:#ffc300;"><span style="font-family:monospace;">getTerrainMap()</span> kopierte die ganze Map jeden Tick</p>
+  <p style="position:absolute; left:508px; top:326px; width:388px; margin:0; font-size:13px; line-height:18px; color:rgba(255,195,0,0.62);">Live-View, entfernt wird weiter &uuml;ber <span style="font-family:monospace;">removeTerrainObjectAt</span></p>
+  <svg width="832" height="1" style="position:absolute; left:64px; top:370px;" aria-hidden="true">
+    <rect width="832" height="1" fill="#003566"></rect>
+  </svg>
+  <p style="position:absolute; left:64px; top:386px; margin:0; width:96px; font-size:19px; font-weight:700; color:#ffd60a;">&asymp;7</p>
+  <p style="position:absolute; left:172px; top:388px; width:324px; margin:0; font-size:13px; line-height:18px; color:#ffc300;">Allokationen pro Dreieck pro Substep im <span style="font-family:monospace;">PressureGenerator</span></p>
+  <p style="position:absolute; left:508px; top:388px; width:388px; margin:0; font-size:13px; line-height:18px; color:rgba(255,195,0,0.62);">in trockener Welt komplett &uuml;bersprungen, pro Body entschieden</p>
+  <svg width="832" height="52" style="position:absolute; left:64px; top:464px;" aria-hidden="true">
+    <rect width="832" height="52" fill="#000814"></rect>
+    <rect x="0" y="0" width="3" height="52" fill="#ffd60a"></rect>
+  </svg>
+  <p style="position:absolute; left:80px; top:474px; width:790px; margin:0; font-size:12px; line-height:17px; color:#ffc300;">Beim Nachmessen aufgefallen: <span style="font-family:monospace;">EventImpl</span> rief <span style="font-family:monospace;">getMethods()</span> und <span style="font-family:monospace;">setAccessible</span> pro Listener pro Aufruf &mdash; und ein <span style="font-family:monospace;">float</span>-Parameter matchte nie.</p>
+  <svg style="position:absolute; right:32px; bottom:24px;" width="48" height="28" viewBox="0 0 48 28" aria-hidden="true">
+    <rect width="48" height="28" rx="14" fill="#003566"></rect>
+    <text x="24" y="14" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="600" fill="#ffd60a">06</text>
+  </svg>
+</div>
+</body>
+</html>

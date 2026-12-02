@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Rayon · Dropz auf NeoForge 1.21.1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #000;
+}
+.slide-content {
+  width: 960px;
+  height: 540px;
+  position: relative;
+  transform-origin: center center;
+}
+</style>
+<script>
+function scaleSlide() {
+  const slide = document.querySelector('.slide-content');
+  if (!slide) return;
+  const slideWidth = 960;
+  const slideHeight = 540;
+  const scaleX = window.innerWidth / slideWidth;
+  const scaleY = window.innerHeight / slideHeight;
+  const scale = Math.min(scaleX, scaleY);
+  slide.style.width = slideWidth + 'px';
+  slide.style.height = slideHeight + 'px';
+  slide.style.transform = `scale(${scale})`;
+  slide.style.transformOrigin = 'center center';
+  slide.style.flexShrink = '0';
+}
+window.addEventListener('load', scaleSlide);
+window.addEventListener('resize', scaleSlide);
+</script>
+</head>
+<body>
+<div class="slide-content" style="background:#001d3d; font-family:'Times New Roman', serif;">
+  <p style="position:absolute; left:64px; top:44px; margin:0; font-size:36px; font-weight:700; color:#ffd60a;">Der Port</p>
+  <p style="position:absolute; left:66px; top:88px; margin:0; font-size:14px; color:rgba(255,195,0,0.7);">Vier Module, ein Physik-Stack &mdash; 1.19.4 &rarr; 1.21.1 NeoForge</p>
+
+  <svg width="832" height="2" style="position:absolute; left:64px; top:112px;" aria-hidden="true">
+    <rect width="832" height="2" fill="#003566"></rect>
+  </svg>
+
+  <table style="position:absolute; left:64px; top:128px; width:420px; border-collapse:collapse; font-size:14px;">
+    <tr>
+      <td style="padding:8px 10px 8px 0; color:#ffd60a; font-weight:600;">rayon</td>
+      <td style="padding:8px 0; color:rgba(255,195,0,0.8);">Physik-Engine, libbulletjme 21.2.1</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 10px 8px 0; color:#ffd60a; font-weight:600;">transporter</td>
+      <td style="padding:8px 0; color:rgba(255,195,0,0.8);">Client&rarr;Server Geometrie-Transfer</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 10px 8px 0; color:#ffd60a; font-weight:600;">toolbox</td>
+      <td style="padding:8px 0; color:rgba(255,195,0,0.8);">Event- und Netzwerk-Layer</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 10px 8px 0; color:#ffd60a; font-weight:600;">dropz</td>
+      <td style="padding:8px 0; color:rgba(255,195,0,0.8);">Item-Physik, Kollider aus Modell</td>
+    </tr>
+  </table>
+
+  <svg width="360" height="2" style="position:absolute; left:536px; top:128px;" aria-hidden="true">
+    <rect width="360" height="2" fill="#003566"></rect>
+  </svg>
+  <p style="position:absolute; left:536px; top:140px; margin:0; font-size:13px; letter-spacing:2px; color:#ffc300;">WAS DABEI GEBROCHEN IST</p>
+
+  <svg width="6" height="150" style="position:absolute; left:536px; top:170px;" aria-hidden="true">
+    <rect width="6" height="150" fill="#ffc300" fill-opacity="0.35"></rect>
+  </svg>
+
+  <p style="position:absolute; left:558px; top:168px; width:342px; margin:0; font-size:13px; line-height:19px; color:#ffc300;">Falsche Natives: 17.4.0 statt 21.2.1, geladen aus einem fremden ClassLoader.</p>
+  <p style="position:absolute; left:558px; top:216px; width:342px; margin:0; font-size:13px; line-height:19px; color:#ffc300;">Mixins f&uuml;r Root-Mods wurden nie geladen &mdash; ModDevGradle nutzt ClassDirs, daher <span style="font-family:monospace;">[[mixins]]</span> in der <span style="font-family:monospace;">neoforge.mods.toml</span>.</p>
+  <p style="position:absolute; left:558px; top:274px; width:342px; margin:0; font-size:13px; line-height:19px; color:#ffc300;">Ein <span style="font-family:monospace;">thenRun</span> nach fehlgeschlagenem Step blockierte den Physik-Space dauerhaft &mdash; jetzt <span style="font-family:monospace;">whenComplete</span>.</p>
+
+  <svg width="832" height="2" style="position:absolute; left:64px; top:352px;" aria-hidden="true">
+    <rect width="832" height="2" fill="#003566"></rect>
+  </svg>
+
+  <img src="imgs/05-item-geometry.png" alt="Block-Item als Würfel, Fackel als Stab" style="position:absolute; left:64px; top:368px; width:300px; height:130px; object-fit:cover; object-position:center 70%;">
+
+  <p style="position:absolute; left:384px; top:372px; width:512px; margin:0; font-size:15px; line-height:22px; color:#ffd60a;">Stand der Verifikation</p>
+  <p style="position:absolute; left:384px; top:396px; width:512px; margin:0; font-size:13px; line-height:20px; color:rgba(255,195,0,0.8);">Server-Start, Client-Login und Item-Physik im echten Spiel gepr&uuml;ft: Block-Item als W&uuml;rfel, Fackel als Stab &mdash; die Kollider kommen aus der Client-Geometrie, nicht aus einer Standard-Box.</p>
+
+  <svg style="position:absolute; right:32px; bottom:24px;" width="48" height="28" viewBox="0 0 48 28" aria-hidden="true">
+    <rect width="48" height="28" rx="14" fill="#003566"></rect>
+    <text x="24" y="14" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="600" fill="#ffd60a">04</text>
+  </svg>
+</div>
+</body>
+</html>

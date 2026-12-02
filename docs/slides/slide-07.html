@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Rayon · Dropz auf NeoForge 1.21.1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #000;
+}
+.slide-content {
+  width: 960px;
+  height: 540px;
+  position: relative;
+  transform-origin: center center;
+}
+</style>
+<script>
+function scaleSlide() {
+  const slide = document.querySelector('.slide-content');
+  if (!slide) return;
+  const slideWidth = 960;
+  const slideHeight = 540;
+  const scaleX = window.innerWidth / slideWidth;
+  const scaleY = window.innerHeight / slideHeight;
+  const scale = Math.min(scaleX, scaleY);
+  slide.style.width = slideWidth + 'px';
+  slide.style.height = slideHeight + 'px';
+  slide.style.transform = `scale(${scale})`;
+  slide.style.transformOrigin = 'center center';
+  slide.style.flexShrink = '0';
+}
+window.addEventListener('load', scaleSlide);
+window.addEventListener('resize', scaleSlide);
+</script>
+</head>
+<body>
+<div class="slide-content" style="background:#001d3d; font-family:'Times New Roman', serif;">
+  <p style="position:absolute; left:64px; top:40px; margin:0; font-size:34px; font-weight:700; color:#ffd60a;">Das Ergebnis</p>
+  <p style="position:absolute; left:66px; top:82px; margin:0; font-size:14px; color:rgba(255,195,0,0.7);">dasselbe 60-Item-Szenario, vorher und nachher &mdash; 3 Runs je Seite</p>
+  <svg width="864" height="2" style="position:absolute; left:64px; top:108px;" aria-hidden="true">
+    <rect width="864" height="2" fill="#ffc300" fill-opacity="0.5"></rect>
+  </svg>
+  <p style="position:absolute; left:236px; top:114px; margin:0; font-size:10px; letter-spacing:2px; color:rgba(255,195,0,0.45);">VORHER</p>
+  <p style="position:absolute; left:556px; top:114px; margin:0; font-size:10px; letter-spacing:2px; color:rgba(255,195,0,0.45);">NACHHER</p>
+
+  <p style="position:absolute; left:64px; top:136px; width:150px; margin:0; font-size:13px; line-height:16px; color:#ffc300;">Heap pro Tick</p>
+  <svg width="300" height="34" style="position:absolute; left:236px; top:132px;" aria-hidden="true">
+    <rect width="300" height="12" fill="rgba(255,195,0,0.28)"></rect>
+  </svg>
+  <p style="position:absolute; left:236px; top:148px; margin:0; font-size:11px; color:rgba(255,195,0,0.55);">738,02 KiB</p>
+  <svg width="300" height="34" style="position:absolute; left:556px; top:132px;" aria-hidden="true">
+    <rect width="15" height="12" fill="#ffd60a"></rect>
+  </svg>
+  <p style="position:absolute; left:556px; top:148px; margin:0; font-size:11px; color:#ffd60a;">38,16 KiB</p>
+  <p style="position:absolute; left:816px; top:131px; width:120px; margin:0; font-size:15px; font-weight:700; color:#ffd60a; text-align:right;">-94,8 %</p>
+  <p style="position:absolute; left:64px; top:202px; width:150px; margin:0; font-size:13px; line-height:16px; color:#ffc300;">Chunk-Cache-Refresh</p>
+  <svg width="300" height="34" style="position:absolute; left:236px; top:198px;" aria-hidden="true">
+    <rect width="300" height="12" fill="rgba(255,195,0,0.28)"></rect>
+  </svg>
+  <p style="position:absolute; left:236px; top:214px; margin:0; font-size:11px; color:rgba(255,195,0,0.55);">11 181 KiB/s</p>
+  <svg width="300" height="34" style="position:absolute; left:556px; top:198px;" aria-hidden="true">
+    <rect width="12" height="12" fill="#ffd60a"></rect>
+  </svg>
+  <p style="position:absolute; left:556px; top:214px; margin:0; font-size:11px; color:#ffd60a;">478 KiB/s</p>
+  <p style="position:absolute; left:816px; top:197px; width:120px; margin:0; font-size:15px; font-weight:700; color:#ffd60a; text-align:right;">-95,7 %</p>
+  <p style="position:absolute; left:64px; top:268px; width:150px; margin:0; font-size:13px; line-height:16px; color:#ffc300;">Terrain-Sync</p>
+  <svg width="300" height="34" style="position:absolute; left:236px; top:264px;" aria-hidden="true">
+    <rect width="300" height="12" fill="rgba(255,195,0,0.28)"></rect>
+  </svg>
+  <p style="position:absolute; left:236px; top:280px; margin:0; font-size:11px; color:rgba(255,195,0,0.55);">3 579 KiB/s</p>
+  <svg width="300" height="34" style="position:absolute; left:556px; top:264px;" aria-hidden="true">
+    <rect width="24" height="12" fill="#ffd60a"></rect>
+  </svg>
+  <p style="position:absolute; left:556px; top:280px; margin:0; font-size:11px; color:#ffd60a;">285 KiB/s</p>
+  <p style="position:absolute; left:816px; top:263px; width:120px; margin:0; font-size:15px; font-weight:700; color:#ffd60a; text-align:right;">-92,0 %</p>
+  <p style="position:absolute; left:64px; top:334px; width:150px; margin:0; font-size:13px; line-height:16px; color:#ffc300;">Terrain-Aufrufe</p>
+  <svg width="300" height="34" style="position:absolute; left:236px; top:330px;" aria-hidden="true">
+    <rect width="300" height="12" fill="rgba(255,195,0,0.28)"></rect>
+  </svg>
+  <p style="position:absolute; left:236px; top:346px; margin:0; font-size:11px; color:rgba(255,195,0,0.55);">61,7 /s</p>
+  <svg width="300" height="34" style="position:absolute; left:556px; top:330px;" aria-hidden="true">
+    <rect width="100" height="12" fill="#ffd60a"></rect>
+  </svg>
+  <p style="position:absolute; left:556px; top:346px; margin:0; font-size:11px; color:#ffd60a;">20,6 /s</p>
+  <p style="position:absolute; left:816px; top:329px; width:120px; margin:0; font-size:15px; font-weight:700; color:#ffd60a; text-align:right;">-66,7 %</p>
+  <p style="position:absolute; left:64px; top:400px; width:150px; margin:0; font-size:13px; line-height:16px; color:#ffc300;">Pressure-Generator</p>
+  <svg width="300" height="34" style="position:absolute; left:236px; top:396px;" aria-hidden="true">
+    <rect width="300" height="12" fill="rgba(255,195,0,0.28)"></rect>
+  </svg>
+  <p style="position:absolute; left:236px; top:412px; margin:0; font-size:11px; color:rgba(255,195,0,0.55);">23 919 KiB/s</p>
+  <svg width="300" height="34" style="position:absolute; left:556px; top:396px;" aria-hidden="true">
+    <rect width="7" height="12" fill="#ffd60a"></rect>
+  </svg>
+  <p style="position:absolute; left:556px; top:412px; margin:0; font-size:11px; color:#ffd60a;">570 KiB/s</p>
+  <p style="position:absolute; left:816px; top:395px; width:120px; margin:0; font-size:15px; font-weight:700; color:#ffd60a; text-align:right;">-97,6 %</p>
+  <svg width="864" height="58" style="position:absolute; left:64px; top:462px;" aria-hidden="true">
+    <rect width="864" height="58" fill="#000814"></rect>
+    <rect x="0" y="0" width="3" height="58" fill="#ffc300"></rect>
+  </svg>
+  <p style="position:absolute; left:82px; top:470px; width:820px; margin:0; font-size:12px; line-height:17px; color:rgba(255,195,0,0.85);">Baseline-Streubreite 4,1 %, verifizierte L&auml;ufe 2,0 % &mdash; jeder Wert liegt weit &uuml;ber seinem eigenen Noise-Floor. Zwei Kandidaten wurden gemessen und wieder zur&uuml;ckgebaut, weil sie im Rauschen lagen.</p>
+  <svg style="position:absolute; right:32px; bottom:24px;" width="48" height="28" viewBox="0 0 48 28" aria-hidden="true">
+    <rect width="48" height="28" rx="14" fill="#003566"></rect>
+    <text x="24" y="14" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="600" fill="#ffd60a">07</text>
+  </svg>
+</div>
+</body>
+</html>
